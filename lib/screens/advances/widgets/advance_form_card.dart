@@ -9,9 +9,13 @@ class AdvanceFormCard extends StatefulWidget {
     super.key,
     required this.isSubmitting,
     required this.onSubmit,
+    this.isAdvancesOpen = true,
+    this.maxAdvanceAmount = 0,
   });
 
   final bool isSubmitting;
+  final bool isAdvancesOpen;
+  final double maxAdvanceAmount;
   final Future<bool> Function({
     required double amount,
     required String reason,
@@ -107,6 +111,17 @@ class _AdvanceFormCardState extends State<AdvanceFormCard> {
                 ),
               ],
             ),
+            if (widget.maxAdvanceAmount > 0) ...[
+              const SizedBox(height: 6),
+              Text(
+                'الحد الأقصى للسلفة: ${_formatAmount(widget.maxAdvanceAmount)} ج.م',
+                style: const TextStyle(
+                  color: AppColors.orangeDarkInk,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             const Text(
               'المبلغ المطلوب (ج.م)',
@@ -152,6 +167,10 @@ class _AdvanceFormCardState extends State<AdvanceFormCard> {
                 final parsed = double.tryParse(v);
                 if (parsed == null || parsed <= 0) {
                   return 'أدخل مبلغاً صحيحاً أكبر من صفر';
+                }
+                if (widget.maxAdvanceAmount > 0 &&
+                    parsed > widget.maxAdvanceAmount) {
+                  return 'المبلغ يتجاوز الحد الأقصى المسموح (${_formatAmount(widget.maxAdvanceAmount)} ج.م)';
                 }
                 return null;
               },
@@ -216,7 +235,9 @@ class _AdvanceFormCardState extends State<AdvanceFormCard> {
             ),
             const SizedBox(height: 18),
             ElevatedButton.icon(
-              onPressed: widget.isSubmitting ? null : _handleSubmit,
+              onPressed: (widget.isSubmitting || !widget.isAdvancesOpen)
+                  ? null
+                  : _handleSubmit,
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.orange,
                 disabledBackgroundColor:
@@ -241,5 +262,11 @@ class _AdvanceFormCardState extends State<AdvanceFormCard> {
         ),
       ),
     );
+  }
+
+  String _formatAmount(double value) {
+    return value == value.roundToDouble()
+        ? value.toInt().toString()
+        : value.toStringAsFixed(2);
   }
 }

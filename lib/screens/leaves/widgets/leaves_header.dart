@@ -215,7 +215,7 @@ class LeavesHeader extends StatelessWidget {
                           ),
                           SizedBox(width: 6),
                           Text(
-                            'العودة للدورة الحالية',
+                            'العودة لدورة الحجز القادمة',
                             style: TextStyle(
                               color: AppColors.orange,
                               fontSize: 12,

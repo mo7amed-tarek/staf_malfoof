@@ -1,6 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../core/utils/error_helper.dart';
 import '../models/profile_model.dart';
 
 class AuthRepository {
@@ -28,7 +27,7 @@ class AuthRepository {
   }
 
   /// Fetches the current user's profile joined with its `shifts` row.
-  Future<ProfileModel> fetchMyProfile(String userId) async {
+  Future<ProfileModel?> fetchMyProfile(String userId) async {
     final data = await _client
         .from('profiles')
         .select(
@@ -39,9 +38,7 @@ class AuthRepository {
         .maybeSingle();
 
     if (data == null) {
-      throw const AppException(
-        'لم يتم العثور على ملف الموظف، تواصل مع الأدمن.',
-      );
+      return null;
     }
 
     return ProfileModel.fromJson(data);

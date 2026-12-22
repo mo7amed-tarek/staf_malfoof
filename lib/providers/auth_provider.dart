@@ -63,6 +63,7 @@ class AppAuthState {
 
 class AuthController extends Notifier<AppAuthState> {
   StreamSubscription<AuthState>? _authSub;
+  RealtimeChannel? _profileChannel;
   bool _manualSignInInProgress = false;
 
   AuthRepository get _repo => ref.read(authRepositoryProvider);
@@ -75,6 +76,7 @@ class AuthController extends Notifier<AppAuthState> {
     ref.onDispose(() {
       _authSub?.cancel();
       _authSub = null;
+      _detachProfileRealtime();
     });
 
     Future.microtask(bootstrapSession);
@@ -107,11 +109,67 @@ class AuthController extends Notifier<AppAuthState> {
     await _loadProfileForUser(session.user.id);
   }
 
+  void _attachProfileRealtime(String userId) {
+    _detachProfileRealtime();
+    final client = ref.read(supabaseClientProvider);
+    final channel = client.channel('public:profiles:id=$userId');
+    channel
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'profiles',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'id',
+            value: userId,
+          ),
+          callback: (payload) async {
+            if (payload.eventType == PostgresChangeEvent.delete) {
+              _detachProfileRealtime();
+              await _safeSignOut();
+              state = const AppAuthState.unauthenticated(
+                errorMessage: 'تم حذف حسابك من قبل الإدارة.',
+              );
+              return;
+            }
+            final record = payload.newRecord;
+            if (record.isNotEmpty && record['is_active'] == false) {
+              _detachProfileRealtime();
+              await _safeSignOut();
+              state = const AppAuthState(
+                status: AppAuthStatus.inactive,
+                errorMessage: AppConstants.inactiveAccountMessage,
+              );
+            }
+          },
+        )
+        .subscribe();
+    _profileChannel = channel;
+  }
+
+  void _detachProfileRealtime() {
+    final channel = _profileChannel;
+    if (channel != null) {
+      ref.read(supabaseClientProvider).removeChannel(channel);
+      _profileChannel = null;
+    }
+  }
+
   Future<void> _loadProfileForUser(String userId) async {
     try {
       final profile = await _repo.fetchMyProfile(userId);
 
+      if (profile == null) {
+        _detachProfileRealtime();
+        await _safeSignOut();
+        state = const AppAuthState.unauthenticated(
+          errorMessage: 'تم حذف حسابك أو لم يعد متاحاً، تواصل مع الإدارة.',
+        );
+        return;
+      }
+
       if (!profile.isActive) {
+        _detachProfileRealtime();
         await _safeSignOut();
         state = const AppAuthState(
           status: AppAuthStatus.inactive,
@@ -138,6 +196,7 @@ class AuthController extends Notifier<AppAuthState> {
         return;
       }
 
+      _attachProfileRealtime(userId);
       state = AppAuthState(
         status: AppAuthStatus.authenticated,
         profile: profile,
@@ -171,6 +230,13 @@ class AuthController extends Notifier<AppAuthState> {
 
       final profile = await _repo.fetchMyProfile(user.id);
 
+      if (profile == null) {
+        await _safeSignOut();
+        const message = 'تم حذف حسابك أو لم يعد متاحاً، تواصل مع الإدارة.';
+        state = const AppAuthState.unauthenticated(errorMessage: message);
+        return message;
+      }
+
       if (!profile.isActive) {
         await _safeSignOut();
         state = const AppAuthState(
@@ -198,6 +264,7 @@ class AuthController extends Notifier<AppAuthState> {
         return null;
       }
 
+      _attachProfileRealtime(user.id);
       state = AppAuthState(
         status: AppAuthStatus.authenticated,
         profile: profile,

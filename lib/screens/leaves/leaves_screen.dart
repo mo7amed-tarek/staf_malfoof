@@ -5,6 +5,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/cycle_helper.dart';
 import '../../models/leave_request_model.dart';
+import '../../providers/app_settings_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/leaves_provider.dart';
 import '../../widgets/app_toast.dart';
@@ -105,7 +106,18 @@ class LeavesScreen extends ConsumerWidget {
     required LeaveDayStatus status,
     required int bookedCount,
     required int maxPerDay,
+    required bool isLeavesOpen,
+    required String closedMessage,
   }) {
+    if (!isLeavesOpen) {
+      AppToast.show(
+        context,
+        closedMessage,
+        type: AppToastType.error,
+      );
+      return;
+    }
+
     if (status == LeaveDayStatus.blocked) {
       final blocked = ref.read(leavesControllerProvider).blockedDayFor(date);
       AppToast.show(
@@ -169,9 +181,11 @@ class LeavesScreen extends ConsumerWidget {
     }
 
     final leavesState = ref.watch(leavesControllerProvider);
+    final settings = ref.watch(appSettingsProvider);
+    final leavesWindow = settings.leavesWindow;
     final shift = profile.shift!;
     final shiftMaxPerDay = shift.maxLeavesPerDay;
-    final currentCycleKey = CycleHelper.getCurrentCycleKey();
+    final currentCycleKey = CycleHelper.getDefaultBookingCycleKey();
     final isCurrentCycle = leavesState.cycleKey == currentCycleKey;
     final cycleDays = CycleHelper.getCycleDays(leavesState.cycleKey);
     final mySavedLeaves = leavesState.myLeaves(profile.id);
@@ -191,6 +205,7 @@ class LeavesScreen extends ConsumerWidget {
       );
     }
     quotaSlots.sort((a, b) => a.date.compareTo(b.date));
+    final hasThuOrFri = mySavedLeaves.any((l) => CycleHelper.isThuOrFri(l.leaveDate));
 
     return Column(
       children: [
@@ -305,7 +320,40 @@ class LeavesScreen extends ConsumerWidget {
                     slots: quotaSlots,
                     fullDaysCount: fullDaysCount,
                     hasPendingChanges: leavesState.hasPendingChanges,
+                    hasThuOrFri: hasThuOrFri,
                   ),
+                  if (!leavesWindow.open) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEE2E2),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: const Color(0xFFF87171)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.lock_clock_rounded,
+                            color: Color(0xFF991B1B),
+                            size: 22,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              leavesWindow.message,
+                              style: const TextStyle(
+                                color: Color(0xFF991B1B),
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   Row(
                     children: [
@@ -417,6 +465,8 @@ class LeavesScreen extends ConsumerWidget {
                                   status: status,
                                   bookedCount: dayLeaves.length,
                                   maxPerDay: maxForDay,
+                                  isLeavesOpen: leavesWindow.open,
+                                  closedMessage: leavesWindow.message,
                                 ),
                       );
                     },

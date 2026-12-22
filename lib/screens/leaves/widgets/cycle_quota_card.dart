@@ -24,6 +24,7 @@ class CycleQuotaCard extends StatelessWidget {
     required this.slots,
     required this.fullDaysCount,
     required this.hasPendingChanges,
+    required this.hasThuOrFri,
   });
 
   final String cycleKey;
@@ -32,6 +33,7 @@ class CycleQuotaCard extends StatelessWidget {
   final List<QuotaSlotItem> slots;
   final int fullDaysCount;
   final bool hasPendingChanges;
+  final bool hasThuOrFri;
 
   @override
   Widget build(BuildContext context) {
@@ -177,6 +179,33 @@ class CycleQuotaCard extends StatelessWidget {
                     fontSize: 11.5,
                     fontWeight: FontWeight.w800,
                   ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Icon(
+                hasThuOrFri
+                    ? Icons.event_busy_rounded
+                    : Icons.event_available_rounded,
+                size: 16,
+                color: hasThuOrFri
+                    ? AppColors.redText
+                    : const Color(0xFF16A34A),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                hasThuOrFri
+                    ? 'الخميس/الجمعة: 1 فقط (استخدمته)'
+                    : 'الخميس/الجمعة: 1 فقط (متاح)',
+                style: TextStyle(
+                  color: hasThuOrFri
+                      ? AppColors.redText
+                      : const Color(0xFF16A34A),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ],

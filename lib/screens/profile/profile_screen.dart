@@ -154,36 +154,11 @@ class ProfileScreen extends ConsumerWidget {
                         value: shift?.name ?? 'غير محدد',
                       ),
                       const Divider(indent: 52),
-                      _ProfileDetailRow(
-                        icon: Icons.schedule_rounded,
-                        label: 'مواعيد العمل',
-                        value: shift != null ? shift.timeRange : '—',
-                        isLtr: shift != null,
-                      ),
-                      const Divider(indent: 52),
-                      _ProfileDetailRow(
-                        icon: Icons.phone_outlined,
-                        label: 'رقم الموبايل',
-                        value: profile.phone.trim().isNotEmpty
-                            ? profile.phone.trim()
-                            : 'غير مسجل',
-                        isLtr: profile.phone.trim().isNotEmpty,
-                      ),
-                      const Divider(indent: 52),
                       const _ProfileDetailRow(
                         icon: Icons.calendar_month_outlined,
                         label: 'رصيد الإجازات الشهري',
                         value: '4 أيام — من يوم 26 ← 25',
                       ),
-                      if (profile.salary > 0) ...[
-                        const Divider(indent: 52),
-                        _ProfileDetailRow(
-                          icon: Icons.account_balance_wallet_outlined,
-                          label: 'الراتب الأساسي',
-                          value: ArabicDateHelper.formatCurrency(profile.salary),
-                          valueHighlight: true,
-                        ),
-                      ],
                     ],
                   ),
                 ),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../providers/advances_provider.dart';
+import '../../providers/app_settings_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/loading_skeleton.dart';
@@ -16,6 +17,8 @@ class AdvancesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(authControllerProvider).profile;
     final state = ref.watch(advancesControllerProvider);
+    final settings = ref.watch(appSettingsProvider);
+    final advancesWindow = settings.advancesWindow;
 
     return Column(
       children: [
@@ -67,8 +70,42 @@ class AdvancesScreen extends ConsumerWidget {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
               children: [
+                if (!advancesWindow.open) ...[
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEE2E2),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFF87171)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.lock_clock_rounded,
+                          color: Color(0xFF991B1B),
+                          size: 22,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            advancesWindow.message,
+                            style: const TextStyle(
+                              color: Color(0xFF991B1B),
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              height: 1.4,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                ],
                 AdvanceFormCard(
                   isSubmitting: state.isSubmitting,
+                  isAdvancesOpen: advancesWindow.open,
+                  maxAdvanceAmount: settings.maxAdvanceAmount,
                   onSubmit: ({required amount, required reason}) async {
                     final result = await ref
                         .read(advancesControllerProvider.notifier)

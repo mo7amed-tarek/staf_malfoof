@@ -26,6 +26,11 @@ class CycleHelper {
     return getCycleKeyForDate(target);
   }
 
+  /// Default booking cycle key (next cycle) when opening the app.
+  static String getDefaultBookingCycleKey([DateTime? now]) {
+    return shiftCycleKey(getCycleKeyForDate(now ?? DateTime.now()), 1);
+  }
+
   /// Parses `YYYY-MM` into `(year, month)`.
   static ({int year, int month}) parseCycleKey(String cycleKey) {
     final parts = cycleKey.split('-');

@@ -205,7 +205,7 @@ class LeavesController extends Notifier<LeavesState> {
     );
     final status = authIdentity.$1;
     final shiftId = authIdentity.$3;
-    final initialCycle = CycleHelper.getCurrentCycleKey();
+    final initialCycle = CycleHelper.getDefaultBookingCycleKey();
 
     ref.onDispose(() {
       _realtimeDebounce?.cancel();
@@ -365,7 +365,7 @@ class LeavesController extends Notifier<LeavesState> {
 
   Future<void> goToCurrentCycle() async {
     if (state.isSubmitting) return;
-    final current = CycleHelper.getCurrentCycleKey();
+    final current = CycleHelper.getDefaultBookingCycleKey();
     if (state.cycleKey == current) return;
     await loadCycle(current, resetDraft: true);
   }
@@ -395,6 +395,18 @@ class LeavesController extends Notifier<LeavesState> {
     if (state.isSubmitting) return;
     final nextAdded = Set<String>.from(state.draftAddedDates)..remove(isoDate);
     state = state.copyWith(draftAddedDates: nextAdded);
+  }
+
+  bool _hasEffectiveThuOrFri(String employeeId) {
+    final hasSaved = state.myLeaves(employeeId).any(
+          (l) =>
+              !state.draftRemovedDates.contains(CycleHelper.toIsoDate(l.leaveDate)) &&
+              CycleHelper.isThuOrFri(l.leaveDate),
+        );
+    if (hasSaved) return true;
+    return state.draftAddedDates.any(
+      (iso) => CycleHelper.isThuOrFri(CycleHelper.parseIsoDate(iso)),
+    );
   }
 
   /// Toggles a day locally in the draft without sending to Supabase immediately.
@@ -450,6 +462,12 @@ class LeavesController extends Notifier<LeavesState> {
               'لا يمكن اختيار أكثر من 4 أيام في الدورة الواحدة. ألغِ يوماً آخر أولاً.',
         );
       }
+      if (CycleHelper.isThuOrFri(date) && _hasEffectiveThuOrFri(profile.id)) {
+        return const LeavesActionResult(
+          success: false,
+          message: 'مسموح لكل موظف بيوم خميس أو جمعة واحد فقط في الشهر',
+        );
+      }
       final nextRemoved = Set<String>.from(state.draftRemovedDates)
         ..remove(iso);
       state = state.copyWith(
@@ -471,6 +489,14 @@ class LeavesController extends Notifier<LeavesState> {
       return LeavesActionResult(
         success: false,
         message: blockedDay.displayMessage,
+      );
+    }
+
+    // 5. Enforce 1 Thursday or Friday per employee per cycle.
+    if (CycleHelper.isThuOrFri(date) && _hasEffectiveThuOrFri(profile.id)) {
+      return const LeavesActionResult(
+        success: false,
+        message: 'مسموح لكل موظف بيوم خميس أو جمعة واحد فقط في الشهر',
       );
     }
 
